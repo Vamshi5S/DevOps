@@ -1,0 +1,64 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:15
+    container_name: postgres-container
+    environment:
+      POSTGRES_USER: sonny
+      POSTGRES_PASSWORD: have_fun_55
+      POSTGRES_DB: sonnysql
+    ports:
+      - "5432:5432"             # Maps PostgreSQL's port 5432 to the host's port 5432
+    volumes:
+      - postgres-data:/var/lib/postgresql/data # Persistent data storage for PostgreSQL
+    networks:
+      - shared-network
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin-container
+    environment:
+      PGADMIN_DEFAULT_EMAIL: sonny@pgadmin.com
+      PGADMIN_DEFAULT_PASSWORD: have_fun_55
+    ports:
+      - "5050:80"               # Maps pgAdmin's internal port 80 to host's port 5050
+    depends_on:
+      - postgres                # Ensures PostgreSQL starts before pgAdmin
+    networks:
+      - shared-network
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin          # Persistent pgAdmin data storage
+      - ./servers.json:/pgadmin4/servers.json:ro # Preload server configuration
+    command: >
+      bash -c "cp /pgadmin4/servers.json /var/lib/pgadmin/storage/sonny@pgadmin.com/servers.json &&
+               /entrypoint.sh"
+
+
+  springboot-app:
+    build:
+      context: ../SonnyNY-JavaBackend  # Path to your Spring Boot app directory
+      dockerfile: Dockerfile  # Dockerfile inside the backend directory
+    container_name: springboot-app-container
+    ports:
+      - "8000:8000"  # Maps Spring Boot app's port 8000 to the host's port 8000
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sonnysql
+      SPRING_DATASOURCE_USERNAME: sonny
+      SPRING_DATASOURCE_PASSWORD: have_fun_55
+    depends_on:
+      - postgres  # Ensures PostgreSQL starts before the Spring Boot app
+    networks:
+      - shared-network
+
+volumes:
+  postgres-data:                # Persistent volume for PostgreSQL data
+  pgadmin-data:                 # Persistent volume for pgAdmin data
+
+networks:
+  shared-network:
+
+
+
+
+
+

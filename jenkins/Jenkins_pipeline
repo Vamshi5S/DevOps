@@ -1,0 +1,35 @@
+pipeline {
+    agent any  
+
+    environment {
+        S3_BUCKET = 'sony-s3-bucket'
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps {
+                script {
+                    echo 'Cloning the latest code from GitHub...'
+                    // Pull the latest code from GitHub
+                    checkout([$class: 'GitSCM', 
+                        branches: [[name: '*/main']], 
+                        userRemoteConfigs: [[credentialsId: 'Git-PAT', url: 'https://github.com/ShopOnlineNewYork/SonnyNY.git']]
+                    ])
+                }
+            }
+        }
+        
+        stage('Upload to S3') {
+            steps {
+                script {
+                    withCredentials([aws(accessKeyVariable: 'AWS_ACCESS_KEY_ID', credentialsId: 'Aws credentials', secretKeyVariable: 'AWS_SECRET_ACCESS_KEY')]) {
+                        echo "Uploading files to S3 bucket: $S3_BUCKET..."
+                        sh '''
+                        aws s3 sync . s3://$S3_BUCKET --delete
+                        '''
+                    }
+                }
+            }
+        }
+    }
+}
